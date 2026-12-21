@@ -103,7 +103,10 @@ function main(): void {
       meta.toolchainImageId = output("docker", ["image", "inspect", "--format", "{{.Id}}", image]);
       meta.buildInputs = inputs;
       meta.hostNode = process.version;
-      writeJson(join(stage, "build-meta.json"), meta);
+      // Docker can leave the original metadata owned by root on Linux.
+      const hostMetadata = join(stage, "build-meta.host.json");
+      writeJson(hostMetadata, meta);
+      renameSync(hostMetadata, join(stage, "build-meta.json"));
       const generation = promote(stage, destination);
       replacePointer(join(buildRoot, "active"), generation);
       console.log("Published " + profile + "/" + channel + ": " + destination);

@@ -20,7 +20,6 @@ export class SimulationCore {
     return this.spiceModule;
   }
 
-  private pass = false;
   // private commandList = [" ", "source test.cir", "run", "set filetype=ascii", "write out.raw"];
   private commandList = [" ", "source test.cir", "destroy all", "run", "write out.raw"];
   private isNoiseMode = false;
@@ -29,7 +28,6 @@ export class SimulationCore {
   private circuitCleanupPending = false;
   private dataRaw: Uint8Array = new Uint8Array();
   private results: ResultType = {} as ResultType;
-  private output = "";
   private info = "";
   private initInfo = "";
   private error: string[] = [];
@@ -187,7 +185,6 @@ export class SimulationCore {
           }
           this.dataRaw = module.FS?.readFile("/out.raw") ?? new Uint8Array();
           this.results = readOutput(this.dataRaw);
-          this.outputEvent(this.output);
           this.runPromiseResolve(this.results);
         } catch (error) {
           this.runPromiseReject?.(error instanceof Error ? error : new Error(String(error)));
@@ -212,7 +209,6 @@ export class SimulationCore {
           this.failEngine(error instanceof Error ? error : new Error(String(error)));
         }
       }
-      this.pass = false;
     });
 
     module.setGetInput(this.getInput);
@@ -310,11 +306,6 @@ export class SimulationCore {
     }
   };
 
-  private outputEvent = (out: string) => {
-    // Callback for external handling of output
-    void out;
-  };
-
   public setNetList = (input: string): void => {
     if (this.engineFailure) throw this.engineFailure;
     this.netList = input;
@@ -334,10 +325,6 @@ export class SimulationCore {
     // Reset to default command list when not running a .noise analysis.
     this.isNoiseMode = false;
     this.commandList = [" ", "source test.cir", "destroy all", "run", "write out.raw"];
-  };
-
-  private setOutputEvent = (outputEvent: (out: string) => void): void => {
-    this.outputEvent = outputEvent;
   };
 
   public getInfo = (): string => {
